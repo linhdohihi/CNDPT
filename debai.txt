@@ -1,0 +1,29 @@
+ĐỀ TÀI 4.1. Phân tích hành vi người dùng từ dữ liệu tìm kiếm Google Trends
+Vấn đề thực tiễn
+Dự đoán nhu cầu thị trường, xu hướng xã hội.
+
+Mục tiêu
+Phân tích xu hướng tìm kiếm theo thời gian
+
+Dữ liệu
+Google Trends (từ khóa theo chủ đề)
+
+Yêu cầu
+Phân tích ít nhất 3 từ khóa
+
+Có so sánh theo thời gian hoặc khu vực
+
+Đề cương chi tiết
+Giới thiệu Google Trends và ứng dụng
+
+Thu thập dữ liệu từ Internet
+
+Phân tích xu hướng theo thời gian
+
+So sánh giữa các từ khóa
+
+Nhận xét và dự đoán xu hướng
+
+Kết luận
+
+Gợi ý công cụ cho Google Trend: Pandas, Matplotlib.
