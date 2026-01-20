@@ -32,13 +32,34 @@ src/
 
 ## 🚀 Cài đặt
 
-```bash
-# Clone project
-cd src
+### Bước 1: Tạo Virtual Environment (Khuyến nghị)
 
-# Cài đặt dependencies
+```bash
+# Windows PowerShell
+cd src
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+
+# Windows CMD
+python -m venv .venv
+.venv\Scripts\activate.bat
+
+# Linux/Mac
+python -m venv .venv
+source .venv/bin/activate
+```
+
+### Bước 2: Cài đặt Dependencies
+
+```bash
+# Sau khi activate venv
 pip install -r requirements.txt
 ```
+
+**Lưu ý:**
+- Virtual environment giúp cô lập dependencies
+- Luôn activate venv trước khi chạy code
+- Để thoát venv: `deactivate`
 
 ## 📊 Sử dụng
 
