@@ -5,9 +5,10 @@ import os
 
 # Đường dẫn dữ liệu
 DATA_DIR = 'data'
+DATA_VN_DIR = 'datavn'
 OUTPUT_DIR = 'output'
 
-# File dữ liệu
+# ====== DỮ LIỆU TOÀN CẦU (Worldwide) ======
 COMPARE_FILE = os.path.join(DATA_DIR, 'Compare_WW.csv')
 
 FILES_MAP = {
@@ -15,6 +16,16 @@ FILES_MAP = {
     'Claude': os.path.join(DATA_DIR, 'Claude_WW.csv'),
     'Gemini': os.path.join(DATA_DIR, 'Gemini_WW.csv'),
     'Deepseek': os.path.join(DATA_DIR, 'Deepseek_WW.csv')
+}
+
+# ====== DỮ LIỆU VIỆT NAM ======
+COMPARE_FILE_VN = os.path.join(DATA_VN_DIR, 'multiTimeline_Compare_VN.csv')
+
+FILES_MAP_VN = {
+    'ChatGPT': os.path.join(DATA_VN_DIR, 'multiTimeline_Chatgpt_VN.csv'),
+    'Claude': os.path.join(DATA_VN_DIR, 'multiTimeline_Claude_VN.csv'),
+    'Gemini': os.path.join(DATA_VN_DIR, 'multiTimeline_Gemini_VN.csv'),
+    'Deepseek': os.path.join(DATA_VN_DIR, 'multiTimeline_DeepSeek_VN.csv')
 }
 
 # Cấu hình phân tích

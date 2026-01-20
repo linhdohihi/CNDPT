@@ -8,7 +8,10 @@ import plotly.graph_objects as go
 import plotly.express as px
 
 from config.settings import *
-from utils.data_loader import load_compare_data, load_all_data
+from utils.data_loader import (
+    load_compare_data, load_all_data,
+    load_compare_data_vn, load_all_data_vn
+)
 from utils.trend_analyzer import calculate_trend_metrics
 
 # ====== PAGE CONFIG ======
@@ -44,28 +47,73 @@ st.markdown("""
 # ====== LOAD DỮ LIỆU ======
 @st.cache_data
 def load_data():
-    """Load cả 2 nguồn dữ liệu"""
+    """Load cả 2 nguồn dữ liệu Worldwide"""
     df_compare = load_compare_data(COMPARE_FILE)  # Compare_WW.csv - So sánh tuyệt đối
     df_single = load_all_data(FILES_MAP)  # Individual files - Phân tích nội tại
     return df_compare, df_single
 
+@st.cache_data
+def load_data_vn():
+    """Load dữ liệu Việt Nam"""
+    df_compare_vn = load_compare_data_vn(COMPARE_FILE_VN)  # Compare_VN.csv
+    df_single_vn = load_all_data_vn(FILES_MAP_VN)  # Individual files VN
+    return df_compare_vn, df_single_vn
+
 df_compare, df_single = load_data()
+df_compare_vn, df_single_vn = load_data_vn()
 
 if df_compare is None or df_single is None:
-    st.error("❌ Không thể load dữ liệu!")
+    st.error("❌ Không thể load dữ liệu toàn cầu!")
     st.stop()
+
+if df_compare_vn is None or df_single_vn is None:
+    st.warning("⚠️ Không thể load dữ liệu Việt Nam - Một số tính năng sẽ bị hạn chế")
+    has_vn_data = False
+else:
+    has_vn_data = True
 
 keywords = ['ChatGPT', 'Claude', 'Gemini', 'Deepseek']
 
 # ====== HEADER ======
 st.markdown("# 📊 Dashboard Phân tích Google Trends")
 st.markdown("### Phân tích Hành vi Người dùng từ Dữ liệu Tìm kiếm")
+
+# ====== CHỌN KHU VỰC ======
+region_col1, region_col2 = st.columns([1, 3])
+with region_col1:
+    data_region = st.radio(
+        "🌍 Chọn khu vực dữ liệu:",
+        ["🌐 Toàn cầu (Worldwide)", "🇻🇳 Việt Nam"],
+        horizontal=True
+    )
+
+is_vn_mode = "Việt Nam" in data_region
+
+# Chọn dữ liệu theo khu vực
+if is_vn_mode and has_vn_data:
+    df_compare_active = df_compare_vn.copy()
+    df_single_active = df_single_vn.copy()
+    region_label = "Việt Nam"
+    region_emoji = "🇻🇳"
+else:
+    df_compare_active = df_compare.copy()
+    df_single_active = df_single.copy()
+    region_label = "Toàn cầu"
+    region_emoji = "🌐"
+
+if is_vn_mode and not has_vn_data:
+    st.error("❌ Dữ liệu Việt Nam không khả dụng! Đang hiển thị dữ liệu toàn cầu.")
+    is_vn_mode = False
+
 st.markdown("---")
 
 # ====== SIDEBAR ======
 with st.sidebar:
     st.image("https://www.gstatic.com/images/branding/googlelogo/svg/googlelogo_clr_74x24px.svg", width=150)
     st.markdown("## ⚙️ Cấu hình")
+    
+    # Hiển thị khu vực đang chọn
+    st.info(f"{region_emoji} Đang xem: **{region_label}**")
     
     # Chọn từ khóa
     selected_keywords = st.multiselect(
@@ -76,8 +124,8 @@ with st.sidebar:
     
     # Chọn khoảng thời gian
     st.markdown("### 📅 Khoảng thời gian")
-    min_date = df_single['Week'].min().date()
-    max_date = df_single['Week'].max().date()
+    min_date = df_single_active['Week'].min().date()
+    max_date = df_single_active['Week'].max().date()
     
     date_range = st.date_input(
         "Từ - Đến:",
@@ -107,28 +155,28 @@ with st.sidebar:
         rolling_window = 4
     
     st.markdown("---")
-    st.markdown("**📈 Thông tin Dữ liệu:**")
-    st.info(f"📊 Tổng số tuần: {len(df_single)}")
+    st.markdown(f"**📈 Thông tin Dữ liệu ({region_label}):**")
+    st.info(f"📊 Tổng số tuần: {len(df_single_active)}")
     st.info(f"📅 Từ: {min_date}")
     st.info(f"📅 Đến: {max_date}")
 
 # ====== FILTER DATA ======
 if len(date_range) == 2:
-    mask_single = (df_single['Week'].dt.date >= date_range[0]) & (df_single['Week'].dt.date <= date_range[1])
-    df_filtered_single = df_single[mask_single].copy()
+    mask_single = (df_single_active['Week'].dt.date >= date_range[0]) & (df_single_active['Week'].dt.date <= date_range[1])
+    df_filtered_single = df_single_active[mask_single].copy()
     
-    mask_compare = (df_compare['Week'].dt.date >= date_range[0]) & (df_compare['Week'].dt.date <= date_range[1])
-    df_filtered_compare = df_compare[mask_compare].copy()
+    mask_compare = (df_compare_active['Week'].dt.date >= date_range[0]) & (df_compare_active['Week'].dt.date <= date_range[1])
+    df_filtered_compare = df_compare_active[mask_compare].copy()
 else:
-    df_filtered_single = df_single.copy()
-    df_filtered_compare = df_compare.copy()
+    df_filtered_single = df_single_active.copy()
+    df_filtered_compare = df_compare_active.copy()
 
 if not selected_keywords:
     st.warning("⚠️ Vui lòng chọn ít nhất một từ khóa!")
     st.stop()
 
 # ====== KPI METRICS ======
-st.markdown("## 📈 Chỉ số Tổng quan (Mức độ Quan tâm Tuyệt đối)")
+st.markdown(f"## 📈 Chỉ số Tổng quan - {region_emoji} {region_label}")
 
 cols = st.columns(len(selected_keywords))
 for idx, keyword in enumerate(selected_keywords):
@@ -148,11 +196,20 @@ for idx, keyword in enumerate(selected_keywords):
 st.markdown("---")
 
 # ====== TAB LAYOUT ======
-tab1, tab2, tab3, tab4 = st.tabs(["📊 So sánh Xu hướng", "📉 Phân tích Chi tiết", "🔥 Heatmap", "📋 Dữ liệu Thô"])
+tab1, tab2, tab3, tab4, tab5 = st.tabs([
+    "📊 So sánh Xu hướng", 
+    "📉 Phân tích Chi tiết", 
+    "🔥 Heatmap", 
+    "🌐 So sánh VN vs Toàn cầu",
+    "📋 Dữ liệu Thô"
+])
 
 with tab1:
-    st.markdown("## 📊 Biểu đồ So sánh Mức độ Quan tâm Tuyệt đối")
-    st.info("💡 **Nguồn**: Compare_WW.csv - So sánh TƯƠNG ĐỐI giữa các keyword trên cùng scale. VD: Deepseek 28 = 28% mức ChatGPT 44")
+    st.markdown(f"## 📊 Biểu đồ So sánh Mức độ Quan tâm - {region_emoji} {region_label}")
+    if is_vn_mode:
+        st.info("💡 **Nguồn**: multiTimeline_Compare_VN.csv - So sánh TƯƠNG ĐỐI giữa các keyword tại Việt Nam")
+    else:
+        st.info("💡 **Nguồn**: Compare_WW.csv - So sánh TƯƠNG ĐỐI giữa các keyword trên cùng scale. VD: Deepseek 28 = 28% mức ChatGPT 44")
     
     # Biểu đồ đường
     fig = go.Figure()
@@ -187,7 +244,7 @@ with tab1:
             ))
     
     fig.update_layout(
-        title="Mức độ Quan tâm Tương đối (Compare_WW.csv)",
+        title=f"Mức độ Quan tâm Tương đối - {region_label}",
         xaxis_title="Thời gian",
         yaxis_title="Chỉ số Quan tâm (0-100)",
         hovermode='x unified',
@@ -216,8 +273,11 @@ with tab1:
     st.dataframe(summary_df, width='stretch')
 
 with tab2:
-    st.markdown("## 📉 Phân tích Chi tiết - Sức khỏe Nội tại")
-    st.info("💡 **Nguồn**: File riêng lẻ - Phân tích xu hướng TƯƠNG ĐỐI so với chính keyword đó. Mỗi file chuẩn hóa độc lập (100 = đỉnh của riêng nó)")
+    st.markdown(f"## 📉 Phân tích Chi tiết - Sức khỏe Nội tại ({region_emoji} {region_label})")
+    if is_vn_mode:
+        st.info("💡 **Nguồn**: File riêng lẻ VN - Phân tích xu hướng tại thị trường Việt Nam")
+    else:
+        st.info("💡 **Nguồn**: File riêng lẻ - Phân tích xu hướng TƯƠNG ĐỐI so với chính keyword đó. Mỗi file chuẩn hóa độc lập (100 = đỉnh của riêng nó)")
     st.warning("⚠️ **Lưu ý**: Chỉ kết luận đáng tin cậy khi **R² ≥ 0.7**")
     
     for keyword in selected_keywords:
@@ -294,8 +354,11 @@ with tab2:
         st.markdown("---")
 
 with tab3:
-    st.markdown("## 🔥 Heatmap So sánh")
-    st.info("💡 **Nguồn**: Compare_WW.csv - So sánh tuyệt đối")
+    st.markdown(f"## 🔥 Heatmap So sánh - {region_emoji} {region_label}")
+    if is_vn_mode:
+        st.info("💡 **Nguồn**: multiTimeline_Compare_VN.csv - So sánh tại Việt Nam")
+    else:
+        st.info("💡 **Nguồn**: Compare_WW.csv - So sánh tuyệt đối")
     
     # Heatmap
     heatmap_data = df_filtered_compare[['Week'] + selected_keywords].set_index('Week')
@@ -341,9 +404,122 @@ with tab3:
     st.plotly_chart(fig_corr, width='stretch')
 
 with tab4:
-    st.markdown("## 📋 Dữ liệu Thô")
+    st.markdown("## 🌐 So sánh Việt Nam vs Toàn cầu")
     
-    st.markdown("### 📊 Dữ liệu So sánh (Compare_WW.csv)")
+    if has_vn_data:
+        st.info("💡 So sánh mức độ quan tâm giữa thị trường Việt Nam và toàn cầu cho từng keyword")
+        
+        # Filter dữ liệu VN theo date_range
+        if len(date_range) == 2:
+            mask_vn = (df_compare_vn['Week'].dt.date >= date_range[0]) & (df_compare_vn['Week'].dt.date <= date_range[1])
+            df_vn_filtered = df_compare_vn[mask_vn].copy()
+            
+            mask_ww = (df_compare['Week'].dt.date >= date_range[0]) & (df_compare['Week'].dt.date <= date_range[1])
+            df_ww_filtered = df_compare[mask_ww].copy()
+        else:
+            df_vn_filtered = df_compare_vn.copy()
+            df_ww_filtered = df_compare.copy()
+        
+        for keyword in selected_keywords:
+            st.markdown(f"### 🔍 {keyword}")
+            
+            col1, col2, col3 = st.columns(3)
+            
+            with col1:
+                avg_vn = df_vn_filtered[keyword].mean()
+                avg_ww = df_ww_filtered[keyword].mean()
+                st.metric(
+                    "🇻🇳 Trung bình VN",
+                    f"{avg_vn:.1f}",
+                    help="Mức độ quan tâm trung bình tại Việt Nam"
+                )
+            
+            with col2:
+                st.metric(
+                    "🌐 Trung bình Toàn cầu",
+                    f"{avg_ww:.1f}",
+                    help="Mức độ quan tâm trung bình toàn cầu"
+                )
+            
+            with col3:
+                diff = avg_vn - avg_ww
+                diff_pct = ((avg_vn / avg_ww) - 1) * 100 if avg_ww > 0 else 0
+                st.metric(
+                    "📊 Chênh lệch",
+                    f"{diff:+.1f}",
+                    delta=f"{diff_pct:+.1f}%",
+                    help="Mức chênh lệch VN so với toàn cầu"
+                )
+            
+            # Biểu đồ so sánh
+            fig_compare = go.Figure()
+            
+            fig_compare.add_trace(go.Scatter(
+                x=df_vn_filtered['Week'],
+                y=df_vn_filtered[keyword],
+                mode='lines+markers',
+                name=f'{keyword} - Việt Nam 🇻🇳',
+                line=dict(color='#e63946', width=2),
+                marker=dict(size=4)
+            ))
+            
+            fig_compare.add_trace(go.Scatter(
+                x=df_ww_filtered['Week'],
+                y=df_ww_filtered[keyword],
+                mode='lines+markers',
+                name=f'{keyword} - Toàn cầu 🌐',
+                line=dict(color='#457b9d', width=2),
+                marker=dict(size=4)
+            ))
+            
+            fig_compare.update_layout(
+                title=f"So sánh {keyword}: Việt Nam vs Toàn cầu",
+                xaxis_title="Thời gian",
+                yaxis_title="Chỉ số Quan tâm (0-100)",
+                hovermode='x unified',
+                template='plotly_white',
+                height=400,
+                legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1)
+            )
+            
+            st.plotly_chart(fig_compare, use_container_width=True)
+            st.markdown("---")
+        
+        # Bảng tổng hợp so sánh
+        st.markdown("### 📊 Bảng Tổng hợp So sánh")
+        comparison_data = []
+        for keyword in selected_keywords:
+            avg_vn = df_vn_filtered[keyword].mean()
+            avg_ww = df_ww_filtered[keyword].mean()
+            max_vn = df_vn_filtered[keyword].max()
+            max_ww = df_ww_filtered[keyword].max()
+            current_vn = df_vn_filtered[keyword].iloc[-1] if len(df_vn_filtered) > 0 else 0
+            current_ww = df_ww_filtered[keyword].iloc[-1] if len(df_ww_filtered) > 0 else 0
+            
+            comparison_data.append({
+                'Từ khóa': keyword,
+                '🇻🇳 VN Hiện tại': f"{current_vn:.1f}",
+                '🌐 WW Hiện tại': f"{current_ww:.1f}",
+                '🇻🇳 VN Trung bình': f"{avg_vn:.1f}",
+                '🌐 WW Trung bình': f"{avg_ww:.1f}",
+                '🇻🇳 VN Đỉnh': f"{max_vn:.1f}",
+                '🌐 WW Đỉnh': f"{max_ww:.1f}",
+                'Chênh lệch (%)': f"{((avg_vn/avg_ww)-1)*100:+.1f}%" if avg_ww > 0 else "N/A"
+            })
+        
+        comparison_df = pd.DataFrame(comparison_data)
+        st.dataframe(comparison_df, use_container_width=True)
+        
+    else:
+        st.error("❌ Dữ liệu Việt Nam không khả dụng để so sánh!")
+
+with tab5:
+    st.markdown(f"## 📋 Dữ liệu Thô - {region_emoji} {region_label}")
+    
+    if is_vn_mode:
+        st.markdown("### 📊 Dữ liệu So sánh (multiTimeline_Compare_VN.csv)")
+    else:
+        st.markdown("### 📊 Dữ liệu So sánh (Compare_WW.csv)")
     st.caption("So sánh mức độ quan tâm tương đối giữa các keyword")
     st.dataframe(
         df_filtered_compare[['Week'] + selected_keywords],
@@ -364,22 +540,22 @@ with tab4:
     with col1:
         csv1 = df_filtered_compare[['Week'] + selected_keywords].to_csv(index=False)
         st.download_button(
-            label="📥 Tải xuống Compare Data (CSV)",
+            label=f"📥 Tải xuống Compare Data {region_label} (CSV)",
             data=csv1,
-            file_name="compare_data_filtered.csv",
+            file_name=f"compare_data_{region_label.lower()}_filtered.csv",
             mime="text/csv"
         )
     
     with col2:
         csv2 = df_filtered_single[['Week'] + selected_keywords].to_csv(index=False)
         st.download_button(
-            label="📥 Tải xuống Single Data (CSV)",
+            label=f"📥 Tải xuống Single Data {region_label} (CSV)",
             data=csv2,
-            file_name="single_data_filtered.csv",
+            file_name=f"single_data_{region_label.lower()}_filtered.csv",
             mime="text/csv"
         )
 
 # ====== FOOTER ======
 st.markdown("---")
 st.markdown("📊 **Dashboard xây dựng với Streamlit** | Dữ liệu từ Google Trends")
-st.caption("💡 Logic: Compare_WW = So sánh tuyệt đối | Individual Files = Phân tích nội tại | R² ≥ 0.7 = Tin cậy cao")
+st.caption("💡 Logic: Compare = So sánh tuyệt đối | Individual Files = Phân tích nội tại | R² ≥ 0.7 = Tin cậy cao | 🇻🇳 VN + 🌐 WW")
