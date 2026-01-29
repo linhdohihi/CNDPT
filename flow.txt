@@ -1,0 +1,25 @@
+1. Bài toán phân tích
+Phân tích hành vi người dùng thông qua dữ liệu tìm kiếm trên Google Trends
+nhằm nhận diện và dự đoán xu hướng quan tâm của thị trường/xã hội đối với
+một số chủ đề cụ thể.
+Cụ thể bài toán tập trung vào :
+- Mức độ quan tâm của người dùng đối với các từ khóa theo thời gian(Vd:
+Theo khoảng thời gian trong năm, Theo các sự kiện liên quan tới nó xảy
+ra, Theo chiều dài của lịch sử, Theo các khu vực địa lý như trong nước
+hay trong một châu lục hoặc trên toàn thế giới, ... )
+- Sự biến động của xu hướng tìm kiếm.
+2. Đặt ra các yêu cầu dữ liệu để phân tích và so sánh
+Mức độ quan tâm của các từ khóa trong cùng từng giai đoạn
+- Sự tăng/giảm của các từ khóa qua các mốc thời
+gian(tháng/quý/mùa/năm)
+Xác định thời điểm đạt đỉnh
+- Xu hướng dài hạn (tăng, giảm, ổn định)
+- So sánh mức độ quan tâm của các từ khóa giữa các (Vùng trong quốc
+gia, Giữa các quốc gia với nhau, Giữa các khu vực các nước vd: Đông
+Nam Á, Tây Á, Nam Mỹ, ... )
+- Phân tích giải thích sự khác biệt về sự tìm kiếm của người dùng thông
+qua truyền thống văn hóa, mức phát triển của lĩnh vực hay quốc gia, khu
+vực hoặc là do nhu cầu của thị trường.
+=> Từ đó đánh giá được hành vi của người sử dụng cũng như đưa ra
+được nhận xét xu hướng tích cực hay tiêu cực và có khả năng dự đoán
+nhu cầu của thị trường trong tương lai gần cũng như dài hạn
